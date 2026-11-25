@@ -20,171 +20,24 @@ The script produces:
 from __future__ import annotations
 
 import argparse
-import io
 import json
 from pathlib import Path
-import zipfile
 
 import matplotlib.pyplot as plt
-import numpy as np
-import pandas as pd
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
-    accuracy_score,
     confusion_matrix,
-    f1_score,
     log_loss,
-    precision_score,
-    recall_score,
-    roc_auc_score,
 )
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 
-TEST_SEASON = 2025
-ROLLING_WINDOW = 5
-
-
-def parse_dates(df: pd.DataFrame) -> pd.Series:
-    """Convert values such as 'August 8th' into complete calendar dates."""
-    month_day = (
-        df["GameDate"]
-        .astype(str)
-        .str.replace(r"(\d+)(st|nd|rd|th)", r"\1", regex=True)
-        .str.strip()
-    )
-    parsed = pd.to_datetime(
-        month_day + " 2000", format="%B %d %Y", errors="coerce"
-    )
-    calendar_year = np.where(
-        parsed.dt.month <= 7, df["Season"] + 1, df["Season"]
-    )
-    return pd.to_datetime(
-        pd.DataFrame(
-            {
-                "year": calendar_year,
-                "month": parsed.dt.month,
-                "day": parsed.dt.day,
-            }
-        ),
-        errors="coerce",
-    )
-
-
-def load_and_clean(csv_path: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Load the score data and keep completed, non-tied games."""
-    if csv_path.suffix.lower() == ".zip":
-        with zipfile.ZipFile(csv_path) as archive:
-            csv_members = [
-                name
-                for name in archive.namelist()
-                if name.lower().endswith(".csv") and not name.startswith("__MACOSX/")
-            ]
-            if len(csv_members) != 1:
-                raise ValueError(
-                    "The ZIP must contain exactly one primary CSV file; found "
-                    f"{len(csv_members)}."
-                )
-            raw = pd.read_csv(io.BytesIO(archive.read(csv_members[0])))
-    else:
-        raw = pd.read_csv(csv_path)
-    games = raw[
-        raw["GameStatus"].astype(str).str.contains("Final", case=False, na=False)
-    ].copy()
-    games = games.dropna(subset=["HomeScore", "AwayScore"])
-    games = games[games["HomeScore"] != games["AwayScore"]]
-    games["date"] = parse_dates(games)
-    games = (
-        games.dropna(subset=["date"])
-        .sort_values("date")
-        .reset_index(drop=True)
-    )
-    games["game_id"] = games.index
-    games["home_win"] = (games["HomeScore"] > games["AwayScore"]).astype(int)
-    return raw, games
-
-
-def build_game_table(
-    games: pd.DataFrame, window: int = ROLLING_WINDOW
-) -> tuple[pd.DataFrame, list[str]]:
-    """Create leakage-safe rolling features and one model row per game."""
-    team_rows = []
-    for side, opponent in (("home", "away"), ("away", "home")):
-        team_games = pd.DataFrame(
-            {
-                "game_id": games["game_id"],
-                "date": games["date"],
-                "team": games[f"{side.title()}Team"],
-                "pts_for": games[f"{side.title()}Score"],
-                "pts_against": games[f"{opponent.title()}Score"],
-            }
-        )
-        team_games["win"] = (
-            team_games["pts_for"] > team_games["pts_against"]
-        ).astype(int)
-        team_games["side"] = side
-        team_rows.append(team_games)
-
-    team_games = (
-        pd.concat(team_rows)
-        .sort_values(["team", "date", "game_id"])
-        .reset_index(drop=True)
-    )
-    grouped = team_games.groupby("team")
-
-    for column in ["pts_for", "pts_against", "win"]:
-        # shift(1) ensures the game being predicted cannot enter its own features.
-        team_games[f"r_{column}"] = grouped[column].transform(
-            lambda series: series.shift(1).rolling(window, min_periods=2).mean()
-        )
-
-    team_games["games_played"] = grouped.cumcount()
-    team_games["rest_days"] = grouped["date"].diff().dt.days.clip(upper=14)
-
-    base_features = [
-        "r_pts_for",
-        "r_pts_against",
-        "r_win",
-        "rest_days",
-        "games_played",
-    ]
-    home = (
-        team_games[team_games["side"] == "home"]
-        .set_index("game_id")[base_features]
-        .add_prefix("h_")
-    )
-    away = (
-        team_games[team_games["side"] == "away"]
-        .set_index("game_id")[base_features]
-        .add_prefix("a_")
-    )
-
-    model_games = games.set_index("game_id").join(home).join(away)
-    for feature in base_features:
-        model_games[f"d_{feature}"] = (
-            model_games[f"h_{feature}"] - model_games[f"a_{feature}"]
-        )
-
-    features = [
-        column
-        for column in model_games.columns
-        if column.startswith(("h_", "a_", "d_"))
-    ]
-    return model_games.dropna(subset=features), features
-
-
-def classification_metrics(y_true, predictions, probabilities) -> dict[str, float]:
-    return {
-        "Accuracy": float(accuracy_score(y_true, predictions)),
-        "Precision": float(precision_score(y_true, predictions)),
-        "Recall": float(recall_score(y_true, predictions)),
-        "F1": float(f1_score(y_true, predictions)),
-        "AUC": float(roc_auc_score(y_true, probabilities)),
-    }
-
+from pipeline import (
+    TEST_SEASON, build_game_table, load_and_clean, metrics, season_cv,
+)
 
 
 def run_analysis(csv_path: Path, output_dir: Path) -> dict:
@@ -213,25 +66,16 @@ def run_analysis(csv_path: Path, output_dir: Path) -> dict:
     cross_validation: dict[str, list[float]] = {}
 
     for model_name, create_model in model_factories.items():
-        seasonal_accuracy = []
-        for season in range(2018, 2025):
-            cv_train = model_games[model_games["Season"] < season]
-            cv_valid = model_games[model_games["Season"] == season]
-            model = create_model().fit(cv_train[features], cv_train["home_win"])
-            seasonal_accuracy.append(
-                float(
-                    accuracy_score(
-                        cv_valid["home_win"], model.predict(cv_valid[features])
-                    )
-                )
-            )
+        seasonal_accuracy = season_cv(
+            create_model, model_games, features, return_scores=True
+        )
         cross_validation[model_name] = seasonal_accuracy
 
         model = create_model().fit(train[features], train["home_win"])
         probabilities = model.predict_proba(test[features])[:, 1]
         predictions = (probabilities >= 0.5).astype(int)
-        results[model_name] = classification_metrics(
-            test["home_win"], predictions, probabilities
+        results[model_name] = metrics(
+            test["home_win"], predictions, probabilities, display_names=True
         )
         results[model_name]["Confusion matrix"] = confusion_matrix(
             test["home_win"], predictions
