@@ -1,90 +1,75 @@
-import os
+"""Load yearly play CSVs for exploration, with optional export to disk."""
+
 import argparse
+from pathlib import Path
+
 import pandas as pd
 
-# Search this project folder by default, on any operating system.
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-
-# Save the merged file in the archive folder
-OUTPUT_DIR = os.path.join(BASE_DIR, "archive")
-OUTPUT_FILE = os.path.join(OUTPUT_DIR, "2010_2026_plays.csv")
-
-DATA_PLAYS = [
-    f"{year}_plays.csv"
-    for year in range(2010, 2027)
-]
+BASE_DIR = Path(__file__).resolve().parent
+OUTPUT_FILE = BASE_DIR / "archive" / "2010_2026_plays.csv"
+YEARS = tuple(range(2010, 2027))
 
 
-def find_csv_file(filename):
-    """Search ML and all its subfolders for a CSV file."""
-
-    for root, dirs, files in os.walk(BASE_DIR):
-        # Don't search generated output folders if desired
-        if filename in files:
-            path = os.path.join(root, filename)
-
-            # Don't use the merged output as an input
-            if os.path.abspath(path) == os.path.abspath(OUTPUT_FILE):
-                continue
-
-            return path
-
-    return None
-
-
-def merge_plays():
-    """Merge yearly play CSV files into one CSV."""
-
-    all_plays = []
-
-    for filename in DATA_PLAYS:
-        path = find_csv_file(filename)
-
-        if path is None:
-            print(f"WARNING: {filename} not found.")
-            continue
-
-        try:
-            df = pd.read_csv(path)
-            df["source_year"] = int(filename[:4])
-            all_plays.append(df)
-
-            print(f"Loaded {filename}: {len(df)} rows")
-            print(f"  Location: {path}")
-
-        except Exception as e:
-            print(f"ERROR reading {filename}: {e}")
-
-    if not all_plays:
-        print("\nNo yearly play CSV files found.")
-        print(f"Searched: {BASE_DIR}")
-        print("Check the dataset's location and actual filenames.")
-        return
-
-    merged_df = pd.concat(
-        all_plays,
-        ignore_index=True,
-        sort=False
+def find_csv_file(filename, data_dir=BASE_DIR):
+    """Find one yearly file recursively; reject ambiguous duplicate copies."""
+    matches = sorted(
+        path for path in Path(data_dir).rglob(filename)
+        if path.is_file()
+        and not {".git", ".venv", "__pycache__"}.intersection(
+            path.relative_to(data_dir).parts
+        )
     )
+    if len(matches) > 1:
+        raise ValueError(f"Multiple copies of {filename}; choose a narrower data_dir: {matches}")
+    return matches[0] if matches else None
 
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
-    merged_df.to_csv(OUTPUT_FILE, index=False)
 
-    print("\nMerge completed!")
-    print(f"Files merged: {len(all_plays)}")
-    print(f"Total rows: {len(merged_df)}")
-    print(f"Total columns: {len(merged_df.columns)}")
-    print(f"Saved to: {OUTPUT_FILE}")
+def merge_plays(data_dir=BASE_DIR, output_path=None, years=YEARS, *, verbose=True):
+    """Return merged play data; write a CSV only when output_path is provided.
+
+    Missing years are skipped. No files returns an empty DataFrame. Read errors
+    and duplicate yearly files raise rather than silently producing partial data.
+    Columns align by name, with NA where yearly schemas differ.
+    source_year records the filename's year, not an inferred game date.
+    """
+    data_dir = Path(data_dir).expanduser().resolve()
+    if not data_dir.is_dir():
+        raise FileNotFoundError(f"Play-data directory does not exist: {data_dir}")
+    frames, missing, sources = [], [], []
+    for year in dict.fromkeys(years):
+        filename = f"{year}_plays.csv"
+        path = find_csv_file(filename, data_dir)
+        if path is None:
+            missing.append(year)
+            continue
+        frame = pd.read_csv(path, low_memory=False)
+        frame["source_year"] = year
+        frames.append(frame)
+        sources.append(str(path))
+        if verbose:
+            print(f"Loaded {filename}: {len(frame):,} rows")
+
+    merged = pd.concat(frames, ignore_index=True, sort=False) if frames else pd.DataFrame()
+    merged.attrs.update(source_files=sources, missing_years=missing)
+    if verbose:
+        print(f"Missing years: {', '.join(map(str, missing)) or 'none'}")
+        print(f"Merged {len(frames)} files: {len(merged):,} rows, {len(merged.columns)} columns")
+    if frames and output_path is not None:
+        output_path = Path(output_path).expanduser().resolve()
+        if output_path in {Path(source) for source in sources}:
+            raise ValueError("The output path must not overwrite a yearly input file.")
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        merged.to_csv(output_path, index=False)
+        if verbose:
+            print(f"Saved to: {output_path}")
+    return merged
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Merge yearly NFL play CSV files.")
-    parser.add_argument("--data-dir", default=BASE_DIR,
+    parser.add_argument("--data-dir", type=Path, default=BASE_DIR,
                         help="Folder containing YEAR_plays.csv files (searched recursively).")
-    parser.add_argument("--output-dir", default=OUTPUT_DIR,
+    parser.add_argument("--output-dir", type=Path, default=OUTPUT_FILE.parent,
                         help="Folder for the merged CSV.")
     args = parser.parse_args()
-    BASE_DIR = os.path.abspath(args.data_dir)
-    OUTPUT_DIR = os.path.abspath(args.output_dir)
-    OUTPUT_FILE = os.path.join(OUTPUT_DIR, "2010_2026_plays.csv")
-    merge_plays()
+    merge_plays(args.data_dir, args.output_dir / OUTPUT_FILE.name)
