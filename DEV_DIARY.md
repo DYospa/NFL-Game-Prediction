@@ -184,6 +184,63 @@ Details as proposed:
 - **Vegas beats every model** by about 2 accuracy points and 0.026 log loss. Betting lines include information we don't have (injuries, QB status, weather, market consensus).
 - Report wording: *"Following our proposal, we added rushing, passing and turnover statistics from nflverse (100% game match). Under a decision rule set before testing, they did not improve cross-validated log loss over the Elo feature set, so the final model uses Elo and points-based features. The Vegas favorite remained about 2 points more accurate than any of our models."*
 
+## 🏁 Final evaluation: 2025 holdout (official, run once)
+- Ran `python model.py --final` on commit `e1573cb` (feature set `elo`, window 5). CV results and model selection reproduced the freeze exactly; **XGBoost selected** by CV log loss before 2025 was loaded.
+- 284 test games, 100% matched to nflverse, 0 missing odds. Outputs are in `results/` (`final_metrics.json` + 7 charts).
+
+| Model | Correct | Accuracy (95% CI) | Precision | Recall | F1 | AUC | Log loss |
+|---|---|---|---|---|---|---|---|
+| Always-home | 152 | 0.535 (0.479–0.592) | 0.535 | 1.000 | 0.697 | 0.500 | n/a* |
+| Elo-only | 184 | 0.648 (0.592–0.704) | 0.646 | 0.757 | 0.697 | 0.693 | 0.636 |
+| Logistic regression | 187 | 0.658 (0.602–0.711) | 0.675 | 0.697 | 0.686 | 0.698 | 0.628 |
+| HistGB | 184 | 0.648 (0.592–0.701) | 0.663 | 0.697 | 0.679 | 0.700 | 0.627 |
+| **XGBoost (final)** | **186** | **0.655 (0.599–0.711)** | **0.667** | **0.711** | **0.688** | **0.702** | **0.629** |
+| Vegas favorite | 187 | 0.658 (0.602–0.711) | 0.667 | 0.724 | 0.694 | 0.723 | 0.607 |
+
+\*Always-home predicts probability 1 for every game, so its log loss (16.75) is meaningless; report it as n/a.
+
+XGBoost confusion matrix (rows = actual, columns = predicted):
+
+| | Pred. away win | Pred. home win |
+|---|---|---|
+| **Actual away win** | 78 | 54 |
+| **Actual home win** | 44 | 108 |
+
+**Findings**
+1. **XGBoost got 65.5% of 2025 games right, +12 points over always-home.** That's the only gap here larger than the noise: the CIs barely separate (0.599 vs 0.592).
+2. **The test result matches CV** (0.643 CV vs 0.655 test, log loss 0.635 vs 0.629), so there's no sign of overfitting.
+3. **On accuracy, XGBoost, logistic regression and Vegas are tied:** 186 vs 187 vs 187 correct, one game apart. **Vegas is still clearly better on probabilities** (log loss 0.607 vs 0.629, AUC 0.723 vs 0.702).
+4. **Logistic regression got one more game right than XGBoost on 2025.** That doesn't change the choice: selection was made on CV, before 2025, and one game is noise.
+5. **Away wins are harder:** XGBoost catches 71% of home wins but only 59% of away wins (78/132), which reflects home-field advantage in its predictions.
+6. **SHAP:**
+   - `elo_prob` and `d_elo` dominate, followed by `d_r_pts_for` (recent scoring difference). `h_elo` and `h_r_pts_against` add a little.
+   - Rest days, rolling win rate and several others get **zero** importance; the depth-1 model never splits on them.
+   - `elo_prob` and `d_elo` carry nearly the same information, so SHAP splits the credit between them.
+7. **Calibration:** XGBoost's probabilities are reasonably calibrated but conservative: it never predicts below about 0.35 or above about 0.81, while logistic regression spreads wider.
+
+**Caveat for the report:** 2025 results for earlier, untuned versions were viewed during development (see the 2026-11-28/29 log). This run is the single official evaluation of the frozen setup.
+
+**Headline for the report:** *"Our tuned XGBoost model correctly predicted 65.5% of 2025 NFL games (95% CI 59.9–71.1%), 12 points above always picking the home team and level with the Vegas favorite on accuracy (65.8%), though Vegas produced better-calibrated probabilities. Elo ratings and recent scoring margin drove the predictions, and the model found no meaningful non-linear interactions."*
+
+## Future work
+The model is frozen and 2025 has been evaluated, so none of these can change the reported result. Any of them would need a **new** holdout season (e.g. 2026, once complete), or would be exploratory on 2018–2024 CV only. Everything below is available in nflverse (`load_team_stats` weekly: 138 columns; `load_schedules`: 46 columns); our cache keeps only the 10 columns we used.
+
+Ordered by expected value:
+
+1. **Efficiency stats (EPA, CPOE).** Rolling `passing_epa`, `rushing_epa` and `passing_cpoe`, for and against. EPA is widely found to predict NFL outcomes better than raw yards, which may be why our yardage features added nothing.
+2. **Quarterback changes.** Flag games where a team's starting QB (`home_qb_id` / `away_qb_id`) differs from its recent starter. Injuries and QB changes are a major source of upsets and a likely part of Vegas's 2-point edge.
+3. **Neutral sites.** Use schedules `location` = "Neutral" to catch international games. Our data only identifies the Super Bowl, so the home-field bonus is wrongly applied to London, Germany and similar games.
+4. **Weather and venue.** `roof` (dome vs outdoors), `surface`, `temp`, `wind`: conditions known before kickoff. Most useful as interactions (e.g. dome team playing outdoors in the cold), which would test whether tree models finally find non-linear signal.
+5. **Pressure and ball security.** Rolling sacks taken / made, QB hits, tackles for loss, takeaways, and penalties and penalty yards.
+6. **Special teams.** Field-goal % (especially 40+ yards), net punting, return yards. Usually small effects, but they decide close games.
+7. **Market information as features.** The point total (`total_line`) or the spread itself. This would mostly reproduce Vegas, so it's better suited to a different question ("can we beat the line?") than to ours.
+8. **Modeling ideas.**
+   - Tune the Elo settings (K, home bonus, off-season reversion) on CV instead of using FiveThirtyEight's defaults.
+   - Predict margin of victory (regression) instead of win/loss.
+   - Combine our model's probabilities with Vegas probabilities.
+
+Report wording: *"The Vegas favorite's remaining edge, mostly in better-calibrated probabilities, likely comes from information our features don't capture: quarterback availability, injuries and play-by-play efficiency. nflverse provides EPA, starting-QB and weather data that would allow testing this on a future holdout season."*
+
 ## Completion plan (report due Dec 3)
 
 **Phase 1: Lock the model, CV only (Nov 29–30)**
@@ -220,13 +277,15 @@ Details as proposed:
 - [x] Confirm the proposed freeze (feature set `elo`, window 5, XGBoost).
 - [x] Phase 2 (Codex): selection step, SHAP fix, charts, `--final` guard.
 - [x] nflverse stats + Vegas benchmark → stats not adopted (rule above); Vegas benchmark in place.
-- [ ] **Commit everything**, then run `python model.py --final` once (feature set `elo`).
+- [x] **Commit everything**, then run `python model.py --final` once (feature set `elo`). Done on `e1573cb`; results above.
+- [ ] Commit `results/` (final metrics and charts) and this diary update.
+- [ ] Phase 3: README results, EDA findings. Phase 4: report and slides.
 - [ ] Finish EDA notebook and record its key findings here.
 - [x] Logistic regression baseline with season CV → record numbers.
 - [x] Add random search for HistGB (same splits, trials and metric as XGBoost).
 - [x] Switch tuning score from accuracy to log loss (keep reporting accuracy).
-- [ ] Discuss feature enrichment (Elo) to see whether richer features separate XGBoost from the baseline.
-- [ ] Add a CV-based final-model selection step before the 2025 evaluation.
+- [x] Discuss feature enrichment (Elo) to see whether richer features separate XGBoost from the baseline.
+- [x] Add a CV-based final-model selection step before the 2025 evaluation.
 - [ ] Fix SHAP: explain probabilities (not hard labels) for the chosen model, use all 2025 games, save the plot.
 - [ ] Save report charts: confusion matrix, ROC curve, results comparison.
 - [ ] Decide on the rolling window: sweep it on CV, or document 5 as a fixed choice.
