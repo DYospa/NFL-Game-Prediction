@@ -47,7 +47,7 @@
 | Decision | Why |
 |---|---|
 | Tune on **log loss**, report accuracy | More sensitive than accuracy; rewards good probabilities |
-| **XGBoost over HistGB** | Lower final-feature-set CV log loss (0.6349 vs 0.6365), higher CV AUC, and required by professor; accuracy is close |
+| **XGBoost over HistGB** | Lower final-feature-set CV log loss (0.6349 vs 0.6365), higher CV AUC, and suggested by professor; accuracy is close |
 | Final model chosen by **lowest CV log loss** among all three | Implemented selection uses pre-2025 CV only; earlier development exposure is disclosed below |
 | **Stopped tuning** after round 2 | Shallow trees and small gains supported stopping for this project; a broader search might still improve results |
 | **Adopt Elo** | Improved CV accuracy by roughly 2–3 percentage points across models |
