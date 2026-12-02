@@ -1,0 +1,48 @@
+nflverse match report (exact date):
+  2010: 267/267 (100.00%)
+  2011: 267/267 (100.00%)
+  2012: 266/266 (100.00%)
+  2013: 266/266 (100.00%)
+  2014: 266/266 (100.00%)
+  2015: 267/267 (100.00%)
+  2016: 265/265 (100.00%)
+  2017: 267/267 (100.00%)
+  2018: 265/265 (100.00%)
+  2019: 266/266 (100.00%)
+  2020: 268/268 (100.00%)
+  2021: 284/284 (100.00%)
+  2022: 282/282 (100.00%)
+  2023: 285/285 (100.00%)
+  2024: 285/285 (100.00%)
+nflverse score mismatches: 0
+Development games: 4034, feature set: elo, features: 19
+CV summaries: equal-weight season means; accuracy std is sample std (ddof=1).
+Tuned-model CV summaries describe selected configurations, not nested CV estimates.
+Vegas 2018: excluded 0/265 games with missing odds
+Vegas 2019: excluded 0/266 games with missing odds
+Vegas 2020: excluded 0/268 games with missing odds
+Vegas 2021: excluded 0/284 games with missing odds
+Vegas 2022: excluded 0/282 games with missing odds
+Vegas 2023: excluded 0/285 games with missing odds
+Vegas 2024: excluded 0/285 games with missing odds
+Vegas CV: 1935 games; excluded 0 games with missing odds
+Elo-only benchmark: CV (2018-2024) accuracy=0.6362, accuracy std=0.0248, log loss=0.6365, AUC=0.6881
+Vegas favorite benchmark: CV (2018-2024) accuracy=0.6623, accuracy std=0.0258, log loss=0.6092, AUC=0.7253
+logreg: CV (2018-2024) accuracy=0.6456, accuracy std=0.0215, log loss=0.6367, AUC=0.6874
+
+gbt: randomized parameter search
+Fitting 7 folds for each of 60 candidates, totalling 420 fits
+gbt: best search CV log loss (2018-2024) = 0.637
+gbt: CV (2018-2024) accuracy=0.6434, accuracy std=0.0246, log loss=0.6365, AUC=0.6849
+gbt best parameters: {'min_samples_leaf': 150, 'max_leaf_nodes': 3, 'max_iter': 200, 'max_depth': 4, 'learning_rate': 0.02, 'l2_regularization': 10}
+
+xgboost: randomized parameter search
+Fitting 7 folds for each of 60 candidates, totalling 420 fits
+xgboost: best search CV log loss (2018-2024) = 0.635
+xgboost: CV (2018-2024) accuracy=0.6434, accuracy std=0.0240, log loss=0.6349, AUC=0.6882
+xgboost best parameters: {'subsample': 0.7, 'reg_lambda': 1, 'reg_alpha': 1, 'n_estimators': 800, 'min_child_weight': 10, 'max_depth': 1, 'learning_rate': 0.005, 'gamma': 0.5, 'colsample_bytree': 1.0}
+
+Selected model by lowest mean CV log loss: xgboost
+logreg: CV (2018-2024) accuracy=0.6456, accuracy std=0.0215, log loss=0.6367, AUC=0.6874
+gbt: CV (2018-2024) accuracy=0.6434, accuracy std=0.0246, log loss=0.6365, AUC=0.6849
+xgboost: CV (2018-2024) accuracy=0.6434, accuracy std=0.0240, log loss=0.6349, AUC=0.6882

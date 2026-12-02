@@ -1,0 +1,108 @@
+{
+  "models": {
+    "elo_only": {
+      "accuracy": 0.6362421408601587,
+      "accuracy_std": 0.02480449253001558,
+      "log_loss": 0.6364611950508439,
+      "auc": 0.6880714193729615
+    },
+    "always_home": {
+      "accuracy": 0.5451492897362583,
+      "accuracy_std": 0.03367972959992061,
+      "log_loss": 16.394481344540054,
+      "auc": 0.5
+    },
+    "vegas": {
+      "accuracy": 0.6623442971290688,
+      "log_loss": 0.6091604895049787,
+      "auc": 0.7253129027652191,
+      "accuracy_std": 0.025818472526220652,
+      "n_games": 1935,
+      "n_excluded": 0
+    },
+    "logreg": {
+      "accuracy": 0.645583496577579,
+      "accuracy_std": 0.021484500100917563,
+      "log_loss": 0.6366666068208973,
+      "auc": 0.687373472645208,
+      "best_params": {
+        "standardscaler": {
+          "copy": true,
+          "with_mean": true,
+          "with_std": true
+        },
+        "logisticregression": {
+          "C": 1.0,
+          "class_weight": null,
+          "dual": false,
+          "fit_intercept": true,
+          "intercept_scaling": 1,
+          "l1_ratio": 0.0,
+          "max_iter": 1000,
+          "n_jobs": null,
+          "penalty": "deprecated",
+          "random_state": null,
+          "solver": "lbfgs",
+          "tol": 0.0001,
+          "verbose": 0,
+          "warm_start": false
+        }
+      }
+    },
+    "gbt": {
+      "accuracy": 0.6434389153728436,
+      "accuracy_std": 0.024633100560877887,
+      "log_loss": 0.6365366716493391,
+      "auc": 0.6848938600351461,
+      "best_params": {
+        "min_samples_leaf": 150,
+        "max_leaf_nodes": 3,
+        "max_iter": 200,
+        "max_depth": 4,
+        "learning_rate": 0.02,
+        "l2_regularization": 10
+      }
+    },
+    "xgboost": {
+      "accuracy": 0.6433590427776926,
+      "accuracy_std": 0.023976928388793974,
+      "log_loss": 0.6349121757916042,
+      "auc": 0.6882347130444476,
+      "best_params": {
+        "subsample": 0.7,
+        "reg_lambda": 1,
+        "reg_alpha": 1,
+        "n_estimators": 800,
+        "min_child_weight": 10,
+        "max_depth": 1,
+        "learning_rate": 0.005,
+        "gamma": 0.5,
+        "colsample_bytree": 1.0
+      }
+    }
+  },
+  "chosen_model": "xgboost",
+  "feature_set": "elo",
+  "window": 5,
+  "features": [
+    "h_r_pts_for",
+    "h_r_pts_against",
+    "h_r_win",
+    "h_rest_days",
+    "h_games_played",
+    "a_r_pts_for",
+    "a_r_pts_against",
+    "a_r_win",
+    "a_rest_days",
+    "a_games_played",
+    "d_r_pts_for",
+    "d_r_pts_against",
+    "d_r_win",
+    "d_rest_days",
+    "d_games_played",
+    "h_elo",
+    "a_elo",
+    "d_elo",
+    "elo_prob"
+  ]
+}

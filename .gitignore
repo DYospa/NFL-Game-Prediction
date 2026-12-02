@@ -2,3 +2,4 @@ __pycache__/
 .venv/
 visualizations/
 archive/
+.ipynb_checkpoints/
