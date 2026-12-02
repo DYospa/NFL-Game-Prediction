@@ -22,7 +22,7 @@
 
 **Models**
 - **Logistic regression:** baseline. Outputs a 0–1 win probability using a linear predictor in log-odds of the supplied features.
-- **XGBoost** (required by our professor) and **HistGB:** gradient-boosted trees, able to capture non-linear effects and interactions. Both tuned with random search (60 trials).
+- **XGBoost**  and **HistGB:** gradient-boosted trees, able to capture non-linear effects and interactions. Both tuned with random search (60 trials).
 - **Benchmarks:** always-home, Elo-only (Elo's own win probability), Vegas favorite (from betting lines; benchmark only, never a feature).
 
 ---
