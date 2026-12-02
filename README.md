@@ -122,6 +122,10 @@ The CLI merges available years into `archive/2010_2026_plays.csv`; it creates no
 - Future candidates include efficiency measures, QB changes, neutral-site handling, weather, special teams, Elo tuning and model blending. These are proposals, not demonstrated improvements. See the diary for details.
 - Prior test-season exposure, reuse of CV folds for tuning, unpinned dependencies, incomplete run provenance and game-level uncertainty assumptions limit the strength and reproducibility of the findings.
 
+## AI assistance
+
+Claude (Anthropic) helped write and revise this project's documentation, including this README and the development diary. It also helped the authors understand the methods, results and evaluation choices. The authors reviewed all AI-assisted content and take responsibility for the work.
+
 ## References
 
 - [A machine learning framework for sport result prediction](https://www.researchgate.net/publication/319937079_A_machine_learning_framework_for_sport_result_prediction)
