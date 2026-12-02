@@ -307,7 +307,8 @@ def main():
                         help="Parallel search fits; each fit uses one thread (default: 2).")
     parser.add_argument("--skip-shap", action="store_true", help="Skip the SHAP plots.")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--final", action="store_true", help="Unlock the one-time 2025 evaluation.")
+    mode.add_argument("--final", action="store_true",
+                      help="Enable 2025 evaluation; reruns tuning and overwrites saved results.")
     mode.add_argument("--cv-only", action="store_true",
                         help="Use pre-2025 data only; no test predictions, metrics, or plots.")
     parser.add_argument("--feature-set", choices=["base", "elo", "full", "stats"], default="elo",
