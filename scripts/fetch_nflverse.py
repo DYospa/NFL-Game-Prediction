@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 import nflreadpy as nfl
 
-CACHE_DIR = Path(__file__).resolve().parent / "data" / "nflverse"
+CACHE_DIR = Path(__file__).resolve().parents[1] / "data" / "nflverse"
 SEASONS = list(range(2010, 2026))
 SCHEDULE_COLUMNS = [
     "game_id", "season", "week", "game_type", "gameday", "home_team", "away_team",
@@ -47,7 +47,7 @@ Downloaded: {downloaded} (America/New_York). nflreadpy version: {version('nflrea
 Seasons: 2010-2025, regular season and postseason. The CSVs are committed;
 training and evaluation read them locally without network access.
 
-Refresh: `python fetch_nflverse.py`. API: https://nflreadpy.nflverse.com/api/load_functions/
+Refresh: `python scripts/fetch_nflverse.py`. API: https://nflreadpy.nflverse.com/api/load_functions/
 Source: https://github.com/nflverse/nflverse-data (schedules and team_stats releases).
 
 Schedules use `load_schedules`; weekly stats use

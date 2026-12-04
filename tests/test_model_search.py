@@ -12,8 +12,8 @@ import numpy as np
 import pandas as pd
 from sklearn.dummy import DummyClassifier
 
-from model import expanding_season_splits, randomized_season_search, tune_histgb
-import model
+from nfl_prediction.model import expanding_season_splits, randomized_season_search, tune_histgb
+from nfl_prediction import model
 
 
 class SeasonSplitTests(unittest.TestCase):

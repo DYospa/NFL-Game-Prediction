@@ -8,8 +8,8 @@ from io import StringIO
 import numpy as np
 import pandas as pd
 
-import pipeline as p
-from model import final_summary, vegas_benchmark, expanding_season_splits
+from nfl_prediction import pipeline as p
+from nfl_prediction.model import final_summary, vegas_benchmark, expanding_season_splits
 
 FIXTURE = Path(__file__).parent / "fixtures" / "frozen_features.json"
 

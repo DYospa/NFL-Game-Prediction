@@ -5,7 +5,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from pipeline import (
+from nfl_prediction.pipeline import (
     TEAM_DIVISIONS, ELO_FEATURES, CONTEXT_FEATURES,
     add_elo, add_context_flags, build_game_table,
 )

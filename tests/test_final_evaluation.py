@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-import model
+from nfl_prediction import model
 
 
 class FinalEvaluationTests(unittest.TestCase):

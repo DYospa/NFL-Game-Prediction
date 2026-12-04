@@ -7,7 +7,7 @@ training and evaluation read them locally without network access.
 Current use: the final classifier uses rolling scores and Elo (`--feature-set elo`),
 not these weekly yardage/turnover features. The `stats` feature set was tested on
 development CV and not adopted. Schedule betting lines supply the Vegas benchmark
-only; they are never classifier features. See the root README and DEV_DIARY.md for
+only; they are never classifier features. See the root README and docs/DEV_DIARY.md for
 the completed official 2025 evaluation and its earlier-test-exposure limitation.
 
 Although the schedules contain venue information, the current Elo and context
@@ -15,7 +15,7 @@ code only treats Super Bowls as neutral. Other neutral venues still receive the
 home Elo bonus. Reading the schedule table does not mean all its fields are used
 as features.
 
-Refresh: `python fetch_nflverse.py`. API: https://nflreadpy.nflverse.com/api/load_functions/
+Refresh: `python scripts/fetch_nflverse.py`. API: https://nflreadpy.nflverse.com/api/load_functions/
 Source: https://github.com/nflverse/nflverse-data (schedules and team_stats releases).
 
 Schedules use `load_schedules`; weekly stats use

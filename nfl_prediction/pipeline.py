@@ -3,15 +3,14 @@
 Franchise histories span seasons; shift(1) excludes the current game's outcome.
 """
 from pathlib import Path
-import os
 import zipfile
 
 import numpy as np
 import pandas as pd
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, roc_auc_score
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-CSV_PATH = os.path.join(BASE_DIR, "2010-2026_scores.csv")  # <- your downloaded Kaggle file
+BASE_DIR = Path(__file__).resolve().parents[1]
+CSV_PATH = BASE_DIR / "data" / "2010-2026_scores.csv"
 TEST_SEASON = 2025
 WINDOW = 5                   # rolling window (games)
 
@@ -58,7 +57,7 @@ PRIMETIME_SLOTS = {
 }
 ELO_FEATURES = ["h_elo", "a_elo", "d_elo", "elo_prob"]
 CONTEXT_FEATURES = ["is_playoff", "is_primetime", "is_divisional", "is_neutral"]
-NFLVERSE_DIR = Path(BASE_DIR) / "data" / "nflverse"
+NFLVERSE_DIR = BASE_DIR / "data" / "nflverse"
 NFLVERSE_TEAM_MAP = {team: team for team in TEAM_DIVISIONS}
 NFLVERSE_TEAM_MAP.update({"LA": "LAR", "STL": "LAR", "OAK": "LV", "SD": "LAC"})
 TEAM_STATS = ("pass_yds", "rush_yds", "to")

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parents[1]
 OUTPUT_FILE = BASE_DIR / "archive" / "2010_2026_plays.csv"
 YEARS = tuple(range(2010, 2027))
 

@@ -1,7 +1,7 @@
 """
 NFL game prediction with guarded final evaluation.
 
-Run `python model.py --cv-only --inspect` to inspect development data.
+Run `python -m nfl_prediction.model --cv-only --inspect` to inspect development data.
 Shared data processing and evaluation live in pipeline.py.
 """
 import argparse
@@ -25,12 +25,12 @@ from sklearn.calibration import calibration_curve
 from sklearn.model_selection import RandomizedSearchCV, cross_validate
 from xgboost import XGBClassifier
 
-from pipeline import (
+from .pipeline import (
     COLS, TEST_SEASON, WINDOW, build_game_table, clean_games, metrics, read_scores,
     match_nflverse, vegas_predictions,
 )
 
-RESULTS_DIR = Path(__file__).resolve().parent / "results"
+RESULTS_DIR = Path(__file__).resolve().parents[1] / "results"
 MODEL_NAMES = ("logreg", "gbt", "xgboost")
 DISPLAY_NAMES = {"always_home": "Always-home", "elo_only": "Elo-only",
                  "vegas": "Vegas favorite", "logreg": "Logistic regression",
